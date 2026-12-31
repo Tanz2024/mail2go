@@ -20,7 +20,7 @@ x-app: &app
 
 services:
   db:
-    image: postgres:18-alpine
+    image: postgres:19-alpine
     environment:
       POSTGRES_USER: mail2go_owner
       POSTGRES_DB: mail2go
@@ -102,7 +102,7 @@ services:
     security_opt: ["no-new-privileges:true"]
 
   backup:
-    image: postgres:18-alpine
+    image: postgres:19-alpine
     command: ["sh", "/backup.sh"]
     environment:
       PGHOST: db
