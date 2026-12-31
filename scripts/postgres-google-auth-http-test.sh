@@ -12,7 +12,7 @@ for f in backend/prisma/migrations-postgres/*/migration.sql; do psql "$DB" -v ON
 npm run api:build >/dev/null
 node - "$DB" <<'NODE'
 const assert=require("node:assert/strict"),{createServer}=require("node:http"),{spawn,execFileSync}=require("node:child_process"),crypto=require("node:crypto"),{Pool}=require("pg");
-const url=`postgresql://localhost/${process.argv[2]}`, port=6500+(process.pid%300), idpPort=port+1000, children=[];
+const url=`postgresql://localhost/${process.argv[2]}`, port=8000+(process.pid%300), idpPort=port+1000, children=[];
 const start=(file,env)=>{const c=spawn(process.execPath,[file],{env:{...process.env,...env},stdio:["ignore","pipe","pipe"]});c.stderr.on("data",b=>process.stderr.write(b));children.push(c);return c};
 const stop=c=>new Promise(r=>{if(!c||c.exitCode!==null||c.signalCode!==null)return r();c.once("exit",r);c.kill("SIGTERM");setTimeout(()=>c.kill("SIGKILL"),3000).unref()});
 const waitFor=async(f,ms=15000)=>{const e=Date.now()+ms;while(Date.now()<e){if(await f())return;await new Promise(r=>setTimeout(r,50))}throw Error("timeout")};
@@ -57,7 +57,7 @@ const idp=createServer((q,s)=>{const u=new URL(q.url,issuer);let raw="";q.on("da
   const off=start("backend/dist/backend/src/main.js",{...env,API_PORT:String(port+1)}); await waitFor(()=>health(port+1));
   assert.equal((await (await fetch(`http://127.0.0.1:${port+1}/api/auth/google/config`)).json()).enabled,false);
   const r=await fetch(`http://127.0.0.1:${port+1}/api/auth/google/start`,{redirect:"manual"}); assert.match(decodeURIComponent(r.headers.get("location")),/isn't available/); await stop(off)});
- start("backend/dist/backend/src/main.js",{...env,UNIMAIL_GOOGLE_ENABLED:"true",UNIMAIL_GOOGLE_STUDENT_DOMAIN:"student.example.edu",UNIMAIL_GOOGLE_STAFF_DOMAIN:"example.edu",API_PORT:String(port)}); start("backend/dist/backend/src/postgres-worker.js",env); await waitFor(()=>health(port),30000);
+ start("backend/dist/backend/src/main.js",{...env,UNIMAIL_GOOGLE_ENABLED:"true",UNIMAIL_GOOGLE_STUDENT_DOMAIN:"student.example.edu",UNIMAIL_GOOGLE_STAFF_DOMAIN:"example.edu",API_PORT:String(port)}); start("backend/dist/backend/src/postgres-worker.js",env); await waitFor(()=>health(port));
  const call=async(p,{method="GET",body,cookie,token}={})=>{const r=await fetch(B+p,{method,redirect:"manual",headers:{...(body?{"content-type":"application/json"}:{}),...(cookie?{cookie}:{}),...(token?{authorization:`Bearer ${token}`}:{})},body:body?JSON.stringify(body):undefined});const t=await r.text();let j;try{j=JSON.parse(t)}catch{j=t}return{status:r.status,j}};
  const google=async(identity)=>{who=identity;const s=await fetch(`${B}/auth/google/start?next=/student`,{redirect:"manual"});const a=await fetch(s.headers.get("location"),{redirect:"manual"});const cb=a.headers.get("location");const c=await fetch(cb,{redirect:"manual"});return{location:decodeURIComponent(c.headers.get("location")||""),cookie:c.headers.getSetCookie().map(x=>x.split(";")[0]).join("; "),callback:cb,authorizeUrl:s.headers.get("location")}};
  const users=async e=>(await pg.query("SELECT count(*)::int n FROM users WHERE email=$1",[e])).rows[0].n;

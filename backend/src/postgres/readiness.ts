@@ -1,6 +1,6 @@
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
-import { checkSettings } from "../settings";
+import { checkSettings, isMicrosoftIssuer } from "../settings";
 import { createPostgresConnection } from "./connection";
 
 /**
@@ -50,7 +50,7 @@ export function checkEnvironment(env: Record<string, string | undefined>): Findi
   if (on("UNIMAIL_OIDC_ENABLED")) {
     const tid = env.UNIMAIL_OIDC_TENANT_ID ?? "";
     for (const k of ["UNIMAIL_OIDC_ISSUER", "UNIMAIL_OIDC_CLIENT_ID", "UNIMAIL_OIDC_CLIENT_SECRET", "UNIMAIL_OIDC_REDIRECT_URI"]) add(env[k] ? "PASS" : "FAIL", k, env[k] ? "set" : "missing while OIDC is enabled");
-    const entra = /login\.microsoftonline\.com/.test(env.UNIMAIL_OIDC_ISSUER ?? "") || !!tid;
+    const entra = isMicrosoftIssuer(env.UNIMAIL_OIDC_ISSUER) || !!tid;
     if (entra) add(/^[0-9a-f-]{36}$/i.test(tid) ? "PASS" : "FAIL", "Tenant pin", tid ? `tenant ${tid}` : "UNIMAIL_OIDC_TENANT_ID missing: any Microsoft directory could sign in");
     if (tid) add(env.UNIMAIL_OIDC_ISSUER === `https://login.microsoftonline.com/${tid}/v2.0` ? "PASS" : "WARN", "Issuer", `issuer ${env.UNIMAIL_OIDC_ISSUER} (expected the tenant's v2.0 issuer for Entra)`);
     add((env.UNIMAIL_OIDC_REDIRECT_URI ?? "").startsWith(`${web}/api/auth/sso/callback`) ? "PASS" : "FAIL", "Redirect URI", "must be <UNIMAIL_WEB_URL>/api/auth/sso/callback so the session cookie is first-party");

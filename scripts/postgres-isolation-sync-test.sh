@@ -13,7 +13,7 @@ for f in backend/prisma/migrations-postgres/*/migration.sql; do psql "$DB" -v ON
 npm run api:build >/dev/null
 node - "$DB" <<'NODE'
 const assert=require("node:assert/strict"),{spawn}=require("node:child_process"),{scryptSync,createHash}=require("node:crypto"),{Pool}=require("pg");
-const url=`postgresql://localhost/${process.argv[2]}`, portA=6100+(process.pid%200), portB=portA+300, children=[];
+const url=`postgresql://localhost/${process.argv[2]}`, portA=5200+(process.pid%200), portB=portA+300, children=[];
 const hash=p=>`scrypt:s4lt:${scryptSync(p,"s4lt",64).toString("hex")}`;
 const start=(port)=>{const c=spawn(process.execPath,["backend/dist/backend/src/main.js"],{env:{...process.env,UNIMAIL_RUNTIME_PROVIDER:"postgres",UNIMAIL_POSTGRES_STAGING:"true",POSTGRES_RUNTIME_URL:url,UNIMAIL_COOKIE_SECURE:"false",API_PORT:String(port),UNIMAIL_MAIL_TRANSPORT:"disabled"},stdio:["ignore","ignore","pipe"]});c.stderr.on("data",b=>process.stderr.write(b));children.push(c);return c};
 const stop=c=>new Promise(r=>{if(c.exitCode!==null)return r();c.once("exit",r);c.kill("SIGTERM");setTimeout(()=>c.kill("SIGKILL"),3000).unref()});

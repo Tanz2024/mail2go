@@ -1,6 +1,6 @@
 # Roadmap
 
-What we hope to do in 2027. These are plans, not promises: Mail2Go is a volunteer project, so the order and the dates depend on who helps. Something matters to you? Comment on its issue, or open one.
+What we hope to do in 2027. These are plans, not promises: Mail2Go is a volunteer project, so the order and the dates depend on who helps. Something matters to you? Comment on its [issue](https://github.com/Tanz2024/mail2go/issues), or open one.
 
 **Principles that will not change:** free, hosted by yourself, no required paid service, no tracking, and nobody is told to come before staff confirm that the parcel is there.
 

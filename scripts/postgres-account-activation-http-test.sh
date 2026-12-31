@@ -12,7 +12,7 @@ for m in $(ls backend/prisma/migrations-postgres); do psql "$DB" -v ON_ERROR_STO
 npm run api:build >/dev/null
 node - "$DB" <<'NODE'
 const assert=require("node:assert/strict"); const {createServer}=require("node:http"); const {spawn}=require("node:child_process"); const {scryptSync,createHash}=require("node:crypto"); const {Pool}=require("pg");
-const url=`postgresql://localhost/${process.argv[2]}`, port=4800+(process.pid%500), children=[];
+const url=`postgresql://localhost/${process.argv[2]}`, port=5100+(process.pid%400), children=[];
 const hash=p=>`scrypt:synthetic-salt:${scryptSync(p,"synthetic-salt",64).toString("hex")}`, sha=t=>createHash("sha256").update(t).digest("hex");
 const waitFor=async(fn,ms=10000)=>{const end=Date.now()+ms;while(Date.now()<end){if(await fn())return;await new Promise(r=>setTimeout(r,50))}throw Error("integration timeout")};
 const start=(file,env)=>{const c=spawn(process.execPath,[file],{env:{...process.env,...env},stdio:["ignore","pipe","pipe"]});c.stderr.on("data",b=>process.stderr.write(b));children.push(c);return c};

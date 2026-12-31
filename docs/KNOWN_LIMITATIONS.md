@@ -15,7 +15,7 @@ For version 0.1.0-beta.1, checked on 31 December 2026.
 
 | Area | Tested | Not tested |
 | --- | --- | --- |
-| Computers | Docker on macOS with an ARM processor. The Intel/AMD images were built there and started under emulation, for signing in only | A Linux server, Windows with WSL, a small device such as a Raspberry Pi |
+| Computers | Docker on macOS with an ARM processor. On GitHub's Linux computers with an Intel/AMD processor: a new installation, one backup with its encrypted copy, and the automatic tests | A Linux server in daily use, Windows with WSL, a small device such as a Raspberry Pi |
 | Browsers | Chromium, in desktop and phone sizes | Firefox and Safari, including every browser on iPhone and iPad |
 | Phones and scanners | A simulated camera | Real cameras, barcode scanners and printed labels of this version |
 | Accessibility | Automatic checks on the main pages | Screen readers |
@@ -23,7 +23,7 @@ For version 0.1.0-beta.1, checked on 31 December 2026.
 | Single sign-on and passkeys | Simulated providers and a virtual passkey | Real Google, Microsoft or other accounts, and real devices |
 | Off-site backups | A folder | S3-compatible storage and a restic REST server |
 | PostgreSQL | Version 18 | Other versions, and database services run by others |
-| GitHub workflows | Checked for mistakes, and their main commands run by hand | Running on GitHub. CodeQL has not analysed the code yet |
+| GitHub workflows | The test and security workflows. CodeQL was run by hand | CodeQL on GitHub, which needs a public repository, and the release workflow |
 | Updating | New installations only | Moving from one version to the next; this is the first |
 
 ## Missing or incomplete

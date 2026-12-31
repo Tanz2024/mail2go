@@ -122,8 +122,8 @@ function StaffParcels() {
           {remoteSearch ? (
             remoteLoading ? <SkeletonRows rows={4} label={t("Searching…")} /> : remoteError ? <EmptyState icon={MagnifyingGlassIcon} title={remoteError} /> : remoteRows.length === 0 ? <EmptyState icon={MagnifyingGlassIcon} title={t("No parcels match")} /> : (
               <ul className="divide-y divide-line overflow-hidden rounded-xl bg-surface">
-                {remoteRows.map((p) => <li key={p.id}><button type="button" aria-label={t("Open parcel {code}", { code: p.trackingNumber })} onClick={() => setParam("id", p.id)} className="flex min-h-20 w-full items-center gap-3 px-4 py-3 text-left hover:bg-bg">
-                  <span className="min-w-0 flex-1"><span className="block truncate font-mono text-[15px] font-semibold">{p.trackingNumber}</span><span className="block truncate text-[13px] text-muted">{p.recipient ?? <span className="text-brand">{t("Unmatched")} · {p.labelName}</span>}</span></span>
+                {remoteRows.map((p) => <li key={p.id}><button type="button" onClick={() => setParam("id", p.id)} className="flex min-h-20 w-full items-center gap-3 px-4 py-3 text-left hover:bg-bg">
+                  <span className="min-w-0 flex-1"><span className="relative block truncate font-mono text-[15px] font-semibold"><span className="sr-only">{t("Open parcel")} </span>{p.trackingNumber}</span><span className="block truncate text-[13px] text-muted">{p.recipient ?? <span className="text-brand">{t("Unmatched")} · {p.labelName}</span>}</span></span>
                   <span className="flex shrink-0 flex-col items-end gap-1"><StatusBadge status={p.status as Parcel["status"]} /><span className="font-mono text-[13px] text-muted">{p.location ?? "—"}</span></span>
                 </button></li>)}
               </ul>
@@ -170,9 +170,9 @@ function StaffParcels() {
               <ul className="divide-y divide-line overflow-hidden rounded-xl bg-surface md:hidden">
                 {rows.map((p) => (
                   <li key={p.id}>
-                    <button type="button" aria-label={t("Open parcel {code}", { code: p.trackingNumber })} onClick={() => setParam("id", p.id)} className={cn("flex min-h-[68px] w-full items-center gap-3 px-4 py-2.5 text-left active:bg-bg", p.id === selectedId && "bg-brand-2/[0.04]")}>
+                    <button type="button" onClick={() => setParam("id", p.id)} className={cn("flex min-h-[68px] w-full items-center gap-3 px-4 py-2.5 text-left active:bg-bg", p.id === selectedId && "bg-brand-2/[0.04]")}>
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate font-mono text-[15px] font-semibold">{p.trackingNumber}</span>
+                        <span className="relative block truncate font-mono text-[15px] font-semibold"><span className="sr-only">{t("Open parcel")} </span>{p.trackingNumber}</span>
                         <span className="block truncate text-[13px] text-muted">{studentName(p) ?? <span className="text-brand">{t("Unmatched")} · {p.labelName}</span>}</span>
                       </span>
                       <span className="flex shrink-0 flex-col items-end gap-1">
