@@ -1,0 +1,27 @@
+name: Something does not work
+description: A problem in Mail2Go
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "Security problem? Do not write it here: see SECURITY.md. Leave out real names, addresses, label photos and secrets."
+  - type: textarea
+    id: what
+    attributes: { label: What happened, and what did you expect?, description: Include the steps to repeat it. }
+    validations: { required: true }
+  - type: dropdown
+    id: setup
+    attributes:
+      label: Set-up
+      options: [Docker with PostgreSQL, Docker trial with SQLite, Without Docker, Development]
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes: { label: Version or commit }
+    validations: { required: true }
+  - type: input
+    id: device
+    attributes: { label: Browser and device, placeholder: "Safari on iPhone, Firefox on Windows…" }
+  - type: textarea
+    id: logs
+    attributes: { label: Messages from the log, description: "`docker compose logs --tail 50 api`. Remove email addresses first.", render: text }

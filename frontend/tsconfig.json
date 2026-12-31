@@ -1,0 +1,71 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": [
+      "dom",
+      "dom.iterable",
+      "esnext"
+    ],
+    "allowJs": false,
+    "skipLibCheck": true,
+    "strict": true,
+    "noEmit": true,
+    "esModuleInterop": true,
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "jsx": "react-jsx",
+    "incremental": true,
+    "plugins": [
+      {
+        "name": "next"
+      }
+    ],
+    "paths": {
+      "@/*": [
+        "./src/*"
+      ]
+    },
+    "types": [
+      "vitest/globals",
+      "@testing-library/jest-dom"
+    ]
+  },
+  "include": [
+    "next-env.d.ts",
+    "**/*.ts",
+    "**/*.tsx",
+    ".next/types/**/*.ts",
+    ".next/dev/types/**/*.ts",
+    ".next-e2e/types/**/*.ts",
+    ".next-e2e/dev/types/**/*.ts",
+    ".next-device/types/**/*.ts",
+    ".next-device/dev/types/**/*.ts",
+    ".next-pg-staging/types/**/*.ts",
+    ".next-pg-staging/dev/types/**/*.ts",
+    ".next-build-check/types/**/*.ts",
+    ".next-build-check/dev/types/**/*.ts",
+    ".next-pg-accounts/types/**/*.ts",
+    ".next-pg-accounts/dev/types/**/*.ts",
+    ".next-pg-registration/types/**/*.ts",
+    ".next-pg-registration/dev/types/**/*.ts",
+    ".next-pg-google/types/**/*.ts",
+    ".next-pg-google/dev/types/**/*.ts",
+    ".next-pg-id/types/**/*.ts",
+    ".next-pg-id/dev/types/**/*.ts",
+    ".next-pg-otp/types/**/*.ts",
+    ".next-pg-otp/dev/types/**/*.ts",
+    ".next-ui/types/**/*.ts",
+    ".next-ui/dev/types/**/*.ts",
+    ".next-demo-e2e/types/**/*.ts",
+    ".next-demo-e2e/dev/types/**/*.ts",
+    ".next-shot/types/**/*.ts",
+    ".next-shot/dev/types/**/*.ts"
+  ],
+  "exclude": [
+    "node_modules",
+    "dist",
+    "../backend"
+  ]
+}

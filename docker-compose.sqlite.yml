@@ -1,0 +1,29 @@
+# Try the software with made-up people and parcels, without a database server. Not for real records.
+#   ./scripts/create-env.sh
+#   docker compose -f docker-compose.sqlite.yml up -d --build
+# Sign in as rahman@campus.example (staff) or 2023456789@student.campus.example with UNIMAIL_SEED_PASSWORD from .env.
+name: mail2go-demo
+services:
+  api:
+    build: { context: ., dockerfile: Dockerfile.api }
+    env_file: .env
+    environment:
+      UNIMAIL_RUNTIME_PROVIDER: sqlite
+      UNIMAIL_ALLOW_DEMO_DATA: "true"
+      UNIMAIL_DATA_CLASSIFICATION: synthetic
+      UNIMAIL_SEED_PASSWORD: ${UNIMAIL_SEED_PASSWORD:?Run scripts/create-env.sh first}
+    volumes: ["data:/data"]
+    networks: [internal]
+    restart: unless-stopped
+  web:
+    build: { context: ., dockerfile: Dockerfile.web }
+    env_file: .env
+    ports: ["${WEB_BIND:-127.0.0.1}:${WEB_PORT:-3000}:3000"]
+    depends_on: { api: { condition: service_healthy } }
+    networks: [internal, outbound]
+    restart: unless-stopped
+networks:
+  internal: { internal: true }
+  outbound: {}
+volumes:
+  data:
