@@ -249,7 +249,7 @@ describe("institutional identity (synthetic OIDC provider)", () => {
     const rahman = client(s.url);
     await rahman.login(RAHMAN);
     expect((await rahman.get("/staff/parcels")).status).toBe(200);
-    const db = new DatabaseSync(s.db);
+    const db = new DatabaseSync(s.db, { timeout: 5000 });
     db.prepare("UPDATE memberships SET active = 0 WHERE account_id = (SELECT id FROM accounts WHERE email = ?)").run(RAHMAN);
     db.close();
     const r = await rahman.get("/staff/parcels");
@@ -419,7 +419,7 @@ describe("scoped administration, verification, unclaimed parcels, audit and rete
     expect((await sup.post("/admin/legal-holds", { scopeType: "centre", scopeId: "centre-overflow", reason: "Outside my scope" })).status).toBe(403);
     const purge = await admin.post("/admin/retention/purge");
     expect(purge.status).toBe(403);
-    const db = new DatabaseSync(s.db);
+    const db = new DatabaseSync(s.db, { timeout: 5000 });
     const audit = db.prepare("SELECT action FROM security_events WHERE action LIKE 'retention.%'").all() as { action: string }[];
     db.close();
     expect(audit.map((a) => a.action)).toEqual(expect.arrayContaining(["retention.policy_changed", "retention.legal_hold_added", "retention.purge_refused"]));
@@ -428,7 +428,7 @@ describe("scoped administration, verification, unclaimed parcels, audit and rete
   });
 
   it("keeps security events append-only", () => {
-    const db = new DatabaseSync(s.db);
+    const db = new DatabaseSync(s.db, { timeout: 5000 });
     expect(() => db.prepare("UPDATE security_events SET detail = 'x'").run()).toThrow(/append-only/);
     expect(() => db.prepare("DELETE FROM security_events").run()).toThrow(/append-only/);
     db.close();
@@ -519,7 +519,7 @@ describe("notification outbox: scoping and reset-link minimisation", () => {
     const admin = await as(ADMIN);
     const sync = await admin.post("/admin/identity/sync", { source: "synthetic-directory", mode: "incremental", records: [{ issuer: "http://127.0.0.1:9/synthetic", subject: "melati-officer", email: "melati.officer@staff.example", displayName: "Melati Officer", kind: "staff", status: "active", campusId: "campus-main", centreId: "centre-melati" }] });
     expect(sync.json.value.created).toHaveLength(1);
-    const db = new DatabaseSync(s.db);
+    const db = new DatabaseSync(s.db, { timeout: 5000 });
     db.prepare("UPDATE accounts SET password_hash = (SELECT password_hash FROM accounts WHERE email = ?) WHERE email = ?").run(RAHMAN, "melati.officer@staff.example");
     db.close();
     // One Angsana notification email, and one password reset.
@@ -558,7 +558,7 @@ describe("notification outbox: scoping and reset-link minimisation", () => {
   });
 
   it("removes the reset link from the database once delivered, and keeps it out of logs", () => {
-    const db = new DatabaseSync(s.db);
+    const db = new DatabaseSync(s.db, { timeout: 5000 });
     const rows = db.prepare("SELECT status, body FROM email_outbox WHERE notification_id LIKE 'password-reset-%'").all() as { status: string; body: string }[];
     db.close();
     expect(rows).toHaveLength(1);
@@ -626,7 +626,7 @@ describe("storage: individual slots and shared shelves (two API processes, one S
     const rb = await as(b.url, RAHMAN);
     const ids = await parcels(ra, "SHRC", 20);
     const snapshotOf = () => {
-      const d = new DatabaseSync(a.db);
+      const d = new DatabaseSync(a.db, { timeout: 5000 });
       const data = JSON.parse((d.prepare("SELECT data FROM app_state WHERE id = 1").get() as { data: string }).data) as { parcels: { id: string }[] };
       d.close();
       return new Map(data.parcels.filter((p) => ids.includes(p.id)).map((p) => [p.id, JSON.stringify(p)]));
@@ -673,7 +673,7 @@ describe("storage: individual slots and shared shelves (two API processes, one S
   it("releases exactly one allocation when two handovers of the same parcel race", async () => {
     const rahman = await as(a.url, RAHMAN);
     const other = await as(b.url, RAHMAN);
-    const db = new DatabaseSync(a.db);
+    const db = new DatabaseSync(a.db, { timeout: 5000 });
     const data = JSON.parse((db.prepare("SELECT data FROM app_state WHERE id = 1").get() as { data: string }).data) as { parcels: { id: string; storageLocationId: string | null; status: string }[] };
     db.close();
     const id = data.parcels.find((p) => p.storageLocationId === "centre-angsana:S-02-shared" && p.status === "received")!.id;
@@ -694,7 +694,7 @@ describe("storage: individual slots and shared shelves (two API processes, one S
     const faris = await as(a.url, FARIS);
     const r = await faris.post(`/staff/parcels/${id}/storage`, { locationId: "centre-angsana:S-02-shared" });
     expect(r.status).toBe(403);
-    const db = new DatabaseSync(a.db);
+    const db = new DatabaseSync(a.db, { timeout: 5000 });
     const data = JSON.parse((db.prepare("SELECT data FROM app_state WHERE id = 1").get() as { data: string }).data) as { parcels: { id: string; storageLocationId: string | null }[] };
     db.close();
     expect(data.parcels.find((p) => p.id === id)!.storageLocationId).toBeNull();
@@ -739,7 +739,7 @@ describe("storage administration: paging, search and authorised permission grant
 
   it("does not grant the new permission automatically on an existing database; an authorised admin can, with an audit record", async () => {
     // Simulate a database created before admin.storage.manage existed.
-    let db = new DatabaseSync(s.db);
+    let db = new DatabaseSync(s.db, { timeout: 5000 });
     db.prepare("DELETE FROM permission_grants WHERE permission = 'admin.storage.manage' AND account_id = (SELECT id FROM accounts WHERE email = ?)").run(SUPERVISOR);
     db.close();
     // Restarting the API on that database must not hand the permission back.
@@ -763,7 +763,7 @@ describe("storage administration: paging, search and authorised permission grant
     // Effective immediately, and only at the granted centre.
     expect((await sup.get("/admin/storage?centreId=centre-angsana")).status).toBe(200);
     expect((await sup.get("/admin/storage?centreId=centre-melati")).status).toBe(403);
-    db = new DatabaseSync(s.db);
+    db = new DatabaseSync(s.db, { timeout: 5000 });
     const event = db.prepare("SELECT action, detail FROM security_events WHERE action = 'authz.grant_added' ORDER BY seq DESC LIMIT 1").get() as { action: string; detail: string };
     db.close();
     expect(event.detail).toMatch(/admin\.storage\.manage at centre:centre-angsana granted to/);

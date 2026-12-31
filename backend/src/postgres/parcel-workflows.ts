@@ -97,7 +97,6 @@ function requireTrusted(context: TrustedScope) {
   if (!context.verified || !context.actorId || !context.campusId) throw new Error("Trusted authorization context is required.");
 }
 function staff(context: TrustedScope) { requireTrusted(context); if (context.role !== "staff" || !context.collectionCentreId) throw new Error("Authorized staff context is required."); }
-function student(context: ParcelCommandContext) { requireTrusted(context); if (context.role !== "student" || !context.studentUserId) throw new Error(terms("Authorized student context is required.")); }
 
 async function recordEvent(tx: PostgresTransactionContext, context: TrustedScope, parcelId: string, action: string, metadata: Record<string, unknown> = {}) {
   await tx.query(`INSERT INTO parcel_events (id, parcel_id, event_type, actor_id, metadata) VALUES ($1,$2,$3,$4,$5::jsonb)`, [id("event"), parcelId, action, context.actorId, JSON.stringify(metadata)]);

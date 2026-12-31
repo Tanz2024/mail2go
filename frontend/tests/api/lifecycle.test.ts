@@ -403,7 +403,7 @@ describe("abuse limits", () => {
     // Same generic reply each time, existing or not, throttled or not.
     expect(new Set(replies.map((r) => JSON.stringify(r))).size).toBe(1);
     // Read the outbox table directly: staff can no longer see account emails (reset links) through the API.
-    const db = new DatabaseSync(join(api.dir, "db.sqlite"));
+    const db = new DatabaseSync(join(api.dir, "db.sqlite"), { timeout: 5000 });
     const resets = db.prepare("SELECT COUNT(*) AS n FROM email_outbox WHERE recipient = ? AND subject LIKE '%Reset%'").get("2022123456@student.campus.example") as { n: number };
     db.close();
     expect(Number(resets.n)).toBe(3);

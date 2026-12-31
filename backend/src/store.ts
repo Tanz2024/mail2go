@@ -1,7 +1,7 @@
 import { DatabaseSync } from "node:sqlite";
 import { createHash, randomBytes, randomInt, randomUUID, scryptSync, timingSafeEqual } from "node:crypto";
 import { mkdirSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname } from "node:path";
 import type { DemoData, DomainError, Result, Role } from "../../frontend/src/lib/types";
 import type { EngineContext } from "../../frontend/src/lib/domain/engine";
 import { createSeedData } from "../../frontend/src/lib/demo/seed";

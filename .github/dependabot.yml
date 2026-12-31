@@ -14,3 +14,7 @@ updates:
   - package-ecosystem: docker-compose
     directory: /
     schedule: { interval: monthly }
+    ignore:
+      # A new major version of PostgreSQL cannot read the old data files. It needs instructions for moving, not only a new number.
+      - dependency-name: postgres
+        update-types: [version-update:semver-major]

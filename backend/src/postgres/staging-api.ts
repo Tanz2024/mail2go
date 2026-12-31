@@ -4,6 +4,7 @@ import { randomBytes, timingSafeEqual } from "node:crypto";
 import { authenticatePassword, resolveAuthorizationContext, resolveSession, revokeSession } from "./auth";
 import { createPostgresConnection, type PostgresConnection, verifyPostgresSchema } from "./connection";
 import { issuePickupCredential } from "./credentials";
+import { parseCookies } from "../session-cookies";
 import { type RecipientEvidenceInput, assignRecipient, assignStorage, confirmHandover, markReadyAndIssueCredential, registerParcel, transitionParcel, placeParcelOnHold, releaseParcelHold, verifyPickup } from "./parcel-workflows";
 
 export interface StagingApiOptions { db?: PostgresConnection; url?: string; }
@@ -31,7 +32,7 @@ async function body(req: IncomingMessage) { let text = ""; for await (const chun
 const SESSION_COOKIE = "unimail_session";
 const CSRF_COOKIE = "unimail_csrf";
 const secureCookies = () => process.env.UNIMAIL_COOKIE_SECURE === "true";
-function readCookies(req: IncomingMessage): Record<string, string> { const out: Record<string, string> = {}; for (const part of (req.headers.cookie ?? "").split(";")) { const i = part.indexOf("="); if (i > 0) out[part.slice(0, i).trim()] = decodeURIComponent(part.slice(i + 1).trim()); } return out; }
+const readCookies = (req: IncomingMessage) => parseCookies(req.headers.cookie);
 function cookie(name: string, value: string, maxAgeSeconds: number, httpOnly: boolean) { return `${name}=${encodeURIComponent(value)}; Path=/; SameSite=Lax; Max-Age=${maxAgeSeconds}${httpOnly ? "; HttpOnly" : ""}${secureCookies() ? "; Secure" : ""}`; }
 function setSessionCookies(res: ServerResponse, token: string, expiresAt: Date) { const age = Math.max(0, Math.floor((expiresAt.getTime() - Date.now()) / 1000)); res.setHeader("set-cookie", [cookie(SESSION_COOKIE, token, age, true), cookie(CSRF_COOKIE, randomBytes(24).toString("base64url"), age, false)]); }
 function clearSessionCookies(res: ServerResponse) { res.setHeader("set-cookie", [cookie(SESSION_COOKIE, "", 0, true), cookie(CSRF_COOKIE, "", 0, false)]); }

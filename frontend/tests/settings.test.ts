@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { checkSettings, demoSeedProblem, environmentReference, RETIRED, secureCookiesByDefault, SETTINGS } from "../../backend/src/settings";
+import { checkSettings, demoSeedProblem, environmentReference, isMicrosoftIssuer, RETIRED, secureCookiesByDefault, SETTINGS } from "../../backend/src/settings";
 
 const key = Buffer.alloc(32, 7).toString("base64");
 const good = { NODE_ENV: "production", UNIMAIL_RUNTIME_PROVIDER: "postgres", POSTGRES_RUNTIME_URL: "postgresql://app@db/parcels", UNIMAIL_WEB_URL: "https://parcels.example.org", UNIMAIL_PROXY_CODE_KEY: key, UNIMAIL_DATA_CLASSIFICATION: "operational", UNIMAIL_SMTP_HOST: "mail", UNIMAIL_MAIL_FROM: "Parcels <parcels@example.org>", UNIMAIL_MAIL_ALLOW_ALL_RECIPIENTS: "true" };
@@ -66,6 +66,11 @@ describe("settings", () => {
     expect(demoSeedProblem({ NODE_ENV: "production", UNIMAIL_SEED_PASSWORD: "a-long-password-of-my-own" })).toMatch(/UNIMAIL_ALLOW_DEMO_DATA/);
     expect(demoSeedProblem({ NODE_ENV: "production", UNIMAIL_ALLOW_DEMO_DATA: "true", UNIMAIL_SEED_PASSWORD: "short" })).toMatch(/12 characters/);
     expect(demoSeedProblem({ NODE_ENV: "production", UNIMAIL_ALLOW_DEMO_DATA: "true", UNIMAIL_SEED_PASSWORD: "a-long-password-of-my-own" })).toBeUndefined();
+  });
+
+  it("recognises Microsoft by the host, not by a name somewhere in the address", () => {
+    expect(isMicrosoftIssuer("https://login.microsoftonline.com/common/v2.0")).toBe(true);
+    for (const other of ["https://login.microsoftonline.com.example.org/x", "https://id.example.org/login.microsoftonline.com", "https://loginXmicrosoftonline.com", "not an address", "", undefined]) expect(isMicrosoftIssuer(other)).toBe(false);
   });
 
   it("refuses sign-in settings nobody could use or that anyone could", () => {

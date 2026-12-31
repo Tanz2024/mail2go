@@ -482,7 +482,6 @@ export const MS: Record<string, string> = {
   "No parcels match": "Tiada bungkusan sepadan",
   "Updated": "Dikemas kini",
   "Unmatched": "Tidak dipadankan",
-  "Open parcel {code}": "Buka bungkusan {code}",
   "All parcels": "Semua bungkusan",
   "Parcel not found.": "Bungkusan tidak dijumpai.",
   "Label": "Label",

@@ -32,11 +32,13 @@ export function clearSessionCookies(res: CookieResponse) {
   res.clearCookie(CSRF_COOKIE, { ...base(), httpOnly: false });
 }
 
+/** The names and values come from the client: no prototype to reach, and a value that isn't valid encoding is skipped. */
 export function parseCookies(header: string | undefined): Record<string, string> {
-  const out: Record<string, string> = {};
+  const out: Record<string, string> = Object.create(null);
   for (const part of (header ?? "").split(";")) {
     const i = part.indexOf("=");
-    if (i > 0) out[part.slice(0, i).trim()] = decodeURIComponent(part.slice(i + 1).trim());
+    if (i <= 0) continue;
+    try { out[part.slice(0, i).trim()] = decodeURIComponent(part.slice(i + 1).trim()); } catch { /* not ours */ }
   }
   return out;
 }

@@ -102,7 +102,9 @@ describe("shared shelves", () => {
 
   it("keep allocations on hold and release them only after an authorised return", () => {
     const { data: d0, location } = shelf(base(), 2, "X");
-    let { data, parcel } = newParcel(d0, "HOLDRET001");
+    const held = newParcel(d0, "HOLDRET001");
+    const parcel = held.parcel;
+    let data = held.data;
     data = unwrap(engine.assignStorage(data, parcel.id, location.id, ctx())).data;
     data = unwrap(engine.placeOnHold(data, parcel.id, "missing_on_shelf", undefined, ctx())).data;
     expect(used(data, location.id)).toBe(1);
@@ -113,7 +115,6 @@ describe("shared shelves", () => {
     expect(used(auth.data, location.id)).toBe(1);
     const returned = unwrap(completeReturn(auth.data, review.returnCase.id, "RTS-SYN", ctx()));
     expect(used(returned.data, location.id)).toBe(0);
-    void (parcel = parcel);
   });
 
   it("refuse new parcels when disabled but keep existing ones, and guard capacity reductions", () => {
