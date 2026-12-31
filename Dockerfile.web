@@ -1,5 +1,5 @@
 # Web app (Next.js). Names, colours and languages are read when the container starts, not baked in.
-FROM node:24-alpine AS build
+FROM node:26-alpine AS build
 WORKDIR /app
 # The web app forwards /api to the API container, so browsers only ever talk to one address.
 ARG API_PROXY_TARGET=http://api:4000
@@ -11,7 +11,7 @@ COPY frontend ./frontend
 # The image resizer (sharp, with LGPL libraries) is not used, so it is not shipped.
 RUN npm run build && rm -rf frontend/.next/standalone/node_modules/sharp frontend/.next/standalone/node_modules/@img
 
-FROM node:24-alpine
+FROM node:26-alpine
 # Current security fixes, and no package manager: nothing is installed while running.
 RUN apk upgrade --no-cache && rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /opt/yarn* /usr/local/bin/yarn*
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0
