@@ -1,0 +1,171 @@
+# Mail2Go with PostgreSQL. First time:
+#   ./scripts/create-env.sh          writes .env with fresh secrets
+#   docker compose up -d --build
+#   docker compose run --rm manage setup --help
+# See docs/SELF_HOSTING.md. To try it with made-up data and no database server: docker-compose.sqlite.yml.
+name: mail2go
+
+x-app: &app
+  image: mail2go-api
+  env_file: .env
+  environment: &app-env
+    UNIMAIL_RUNTIME_PROVIDER: postgres
+    POSTGRES_RUNTIME_URL: postgresql://mail2go_app:${POSTGRES_APP_PASSWORD:?Run scripts/create-env.sh first}@db:5432/mail2go
+  networks: [internal]
+  restart: unless-stopped
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: mail2go_owner
+      POSTGRES_DB: mail2go
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run scripts/create-env.sh first}
+      POSTGRES_APP_PASSWORD: ${POSTGRES_APP_PASSWORD:?Run scripts/create-env.sh first}
+    volumes:
+      - db:/var/lib/postgresql
+      - ./docker/init-roles.sh:/docker-entrypoint-initdb.d/10-roles.sh:ro
+    networks: [internal]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "mail2go_owner", "-d", "mail2go", "-h", "127.0.0.1"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # Creates or updates the tables, then stops.
+  migrate:
+    <<: *app
+    build: { context: ., dockerfile: Dockerfile.api }
+    command: ["node", "backend/dist/backend/src/postgres/manage.js", "migrate"]
+    environment:
+      POSTGRES_MIGRATION_URL: postgresql://mail2go_owner:${POSTGRES_PASSWORD}@db:5432/mail2go
+      UNIMAIL_POSTGRES_TRANSACTION_TIMEOUT_MS: "600000"
+    depends_on: { db: { condition: service_healthy } }
+    restart: "no"
+    healthcheck: { disable: true }
+
+  # Not reachable from outside: no port is published. "outbound" is for single sign-on providers, if you use one.
+  api:
+    <<: *app
+    depends_on: { migrate: { condition: service_completed_successfully } }
+    networks: [internal, outbound]
+
+  # Sends the queued email and reminders.
+  worker:
+    <<: *app
+    command: ["node", "backend/dist/backend/src/postgres-worker.js"]
+    depends_on: { migrate: { condition: service_completed_successfully } }
+    healthcheck:
+      test: ["CMD", "node", "backend/dist/backend/src/postgres/manage.js", "status", "--worker"]
+      interval: 60s
+      timeout: 10s
+      start_period: 60s
+      start_interval: 3s
+      retries: 3
+    networks: [internal, outbound]
+
+  web:
+    image: mail2go-web
+    build:
+      context: .
+      dockerfile: Dockerfile.web
+      args: { API_PROXY_TARGET: "http://api:4000" }
+    environment: &web-env
+      # The web app gets the public settings only: no passwords, keys or database address.
+      UNIMAIL_WEB_URL: ${UNIMAIL_WEB_URL:-}
+      UNIMAIL_APP_NAME: ${UNIMAIL_APP_NAME:-}
+      UNIMAIL_ORG_NAME: ${UNIMAIL_ORG_NAME:-}
+      UNIMAIL_ORG_ADDRESS: ${UNIMAIL_ORG_ADDRESS:-}
+      UNIMAIL_ORG_TYPE: ${UNIMAIL_ORG_TYPE:-}
+      UNIMAIL_MEMBER_TERM: ${UNIMAIL_MEMBER_TERM:-}
+      UNIMAIL_LOGO_URL: ${UNIMAIL_LOGO_URL:-}
+      UNIMAIL_BRAND_COLOR: ${UNIMAIL_BRAND_COLOR:-}
+      UNIMAIL_ACCENT_COLOR: ${UNIMAIL_ACCENT_COLOR:-}
+      UNIMAIL_DEFAULT_LANGUAGE: ${UNIMAIL_DEFAULT_LANGUAGE:-}
+      UNIMAIL_TIME_ZONE: ${UNIMAIL_TIME_ZONE:-}
+      UNIMAIL_SUPPORT_EMAIL: ${UNIMAIL_SUPPORT_EMAIL:-}
+      UNIMAIL_EMAIL_EXAMPLE: ${UNIMAIL_EMAIL_EXAMPLE:-}
+      UNIMAIL_STAFF_EMAIL_DOMAINS: ${UNIMAIL_STAFF_EMAIL_DOMAINS:-}
+      UNIMAIL_COURIERS: ${UNIMAIL_COURIERS:-}
+      UNIMAIL_DEMO_DEPLOYMENT: ${UNIMAIL_DEMO_DEPLOYMENT:-}
+    volumes: ["./frontend/public/branding:/app/frontend/public/branding:ro"]
+    ports: ["${WEB_BIND:-127.0.0.1}:${WEB_PORT:-3000}:3000"]
+    depends_on: { api: { condition: service_healthy } }
+    networks: [internal, outbound]
+    restart: unless-stopped
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+  backup:
+    image: postgres:18-alpine
+    command: ["sh", "/backup.sh"]
+    environment:
+      PGHOST: db
+      PGUSER: mail2go_owner
+      PGDATABASE: mail2go
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      BACKUP_KEEP: ${UNIMAIL_BACKUP_KEEP:-14}
+    volumes: ["./docker/backup.sh:/backup.sh:ro", "backups:/backups"]
+    healthcheck:
+      # Unhealthy when the newest backup is more than 26 hours old.
+      test: ["CMD-SHELL", "test -n \"$$(find /backups -name 'mail2go-*.dump' -mmin -1560 | head -1)\""]
+      interval: 5m
+      start_period: 60s
+      start_interval: 3s
+    depends_on: { migrate: { condition: service_completed_successfully } }
+    networks: [internal]
+    restart: unless-stopped
+
+  # Encrypted copy of the newest backup, daily, to another place. Off until COMPOSE_PROFILES=offsite is in .env.
+  offsite:
+    image: restic/restic:0.20.0
+    profiles: [offsite]
+    entrypoint: ["sh", "/offsite.sh"]
+    environment:
+      RESTIC_REPOSITORY: ${OFFSITE_REPOSITORY:-/offsite}
+      RESTIC_PASSWORD: ${OFFSITE_PASSWORD:-}
+      RESTIC_CACHE_DIR: /tmp/cache
+      OFFSITE_KEEP_DAYS: ${OFFSITE_KEEP_DAYS:-30}
+      AWS_ACCESS_KEY_ID: ${OFFSITE_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${OFFSITE_KEY_SECRET:-}
+    volumes: ["./docker/offsite.sh:/offsite.sh:ro", "backups:/backups", "${OFFSITE_FOLDER:-./offsite}:/offsite"]
+    healthcheck:
+      test: ["CMD-SHELL", "test -n \"$$(find /tmp/offsite-ok -mmin -1560)\""]
+      interval: 5m
+      start_period: 10m
+      start_interval: 5s
+    depends_on: { backup: { condition: service_healthy } }
+    networks: [outbound]
+    restart: unless-stopped
+
+  # Operator commands: docker compose run --rm manage help
+  manage:
+    <<: *app
+    entrypoint: ["node", "backend/dist/backend/src/postgres/manage.js"]
+    command: ["help"]
+    profiles: [tools]
+    depends_on: { migrate: { condition: service_completed_successfully } }
+    restart: "no"
+    healthcheck: { disable: true }
+
+  # Optional test mailbox at http://localhost:8025 (docker compose --profile mailbox up -d, UNIMAIL_SMTP_HOST=mailbox,
+  # UNIMAIL_SMTP_PORT=1025, UNIMAIL_SMTP_ALLOW_PLAINTEXT=true). Nothing it receives leaves this computer.
+  mailbox:
+    image: axllent/mailpit:v1.35.1
+    profiles: [mailbox]
+    ports: ["127.0.0.1:8025:8025"]
+    networks: [internal, outbound]
+
+networks:
+  # No route to the internet: the database and its backups cannot reach it or be reached from it.
+  internal: { internal: true }
+  outbound: {}
+
+volumes:
+  db:
+  backups:

@@ -1,0 +1,23 @@
+name: Idea
+description: Something Mail2Go should do
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes: { label: What are you trying to do?, description: Describe the situation at your desk before the solution. }
+    validations: { required: true }
+  - type: textarea
+    id: idea
+    attributes: { label: What would help? }
+  - type: dropdown
+    id: place
+    attributes:
+      label: Kind of place
+      options: [University, Student accommodation, Apartments or condominium, Office, Other]
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Could you help?
+      options:
+        - label: I could work on this
+        - label: I could test it

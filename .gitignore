@@ -1,0 +1,34 @@
+node_modules
+.next
+out
+coverage
+*.tsbuildinfo
+next-env.d.ts
+.env*
+data/
+/offsite/
+/backups-copy/
+backend/dist/
+test-results
+playwright-report
+.playwright-mcp
+artifacts
+.DS_Store
+!.env.example
+.next-e2e
+.next-*
+frontend/.next-*
+.vercel
+
+# Local permissioned parcel-photo OCR benchmark data. Never commit photographs,
+# annotations containing personal data, or generated OCR output.
+.ocr-benchmark/photos/
+.ocr-benchmark/annotations/
+.ocr-benchmark/results/
+
+# Copied from node_modules by scripts/copy-ocr-assets.mjs
+frontend/public/ocr/
+/sbom/
+
+# Lists of people belong nowhere in Git.
+/*.csv

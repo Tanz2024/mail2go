@@ -1,0 +1,30 @@
+# A version tag makes a draft release with a software bill of materials for the source and both images.
+name: Release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: read
+
+jobs:
+  draft:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24 }
+      - name: The licence is in place and the version matches the tag
+        run: |
+          test -s LICENSE && test -s NOTICE
+          test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
+          grep -Fq "## ${GITHUB_REF_NAME#v}" CHANGELOG.md
+      - run: ./scripts/sbom.sh
+      - name: Draft release
+        run: |
+          kind=(); case "$GITHUB_REF_NAME" in *-*) kind=(--prerelease) ;; esac
+          gh release create "$GITHUB_REF_NAME" --draft --verify-tag "${kind[@]}" --title "$GITHUB_REF_NAME" --notes "See CHANGELOG.md and docs/KNOWN_LIMITATIONS.md." sbom/*.json
+        env: { GH_TOKEN: "${{ github.token }}" }

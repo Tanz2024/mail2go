@@ -1,0 +1,25 @@
+# Only what the images need; everything else stays out of the build.
+*
+!package.json
+!package-lock.json
+!LICENSE
+!NOTICE
+!THIRD_PARTY_NOTICES.md
+!backend
+backend/dist
+!frontend
+frontend/.next*
+frontend/public/ocr
+frontend/tests
+frontend/playwright*.ts
+frontend/vitest*
+frontend/e2e
+frontend/e2e-api
+frontend/test-results
+frontend/playwright-report
+!scripts
+scripts/*
+!scripts/copy-ocr-assets.mjs
+**/.env*
+**/.DS_Store
+**/node_modules

@@ -1,0 +1,27 @@
+# API, worker and operator commands (one image, different commands; see docker-compose.yml).
+FROM node:24-alpine AS build
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci --ignore-scripts
+COPY backend ./backend
+COPY frontend/src/lib ./frontend/src/lib
+RUN npm run api:build
+# Runtime packages only, without the web app's own libraries.
+RUN npm prune --omit=dev --ignore-scripts \
+ && rm -rf node_modules/next node_modules/@next node_modules/@img node_modules/sharp node_modules/react node_modules/react-dom \
+    node_modules/@phosphor-icons node_modules/geist node_modules/tesseract.js node_modules/tesseract.js-core node_modules/@tesseract.js-data node_modules/@zxing
+
+FROM node:24-alpine
+# Current security fixes, and no package manager: nothing is installed while running.
+RUN apk upgrade --no-cache && rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /opt/yarn* /usr/local/bin/yarn*
+ENV NODE_ENV=production API_HOST=0.0.0.0 API_PORT=4000 UNIMAIL_DB=/data/unimail.sqlite UNIMAIL_BACKUP_DIR=/data/backups
+WORKDIR /app
+COPY --from=build /app/node_modules ./node_modules
+COPY --from=build /app/backend/dist ./backend/dist
+COPY backend/prisma/migrations-postgres ./backend/prisma/migrations-postgres
+COPY package.json LICENSE NOTICE THIRD_PARTY_NOTICES.md ./
+RUN mkdir -p /data && chown node:node /data
+USER node
+EXPOSE 4000
+HEALTHCHECK --interval=15s --timeout=5s --start-period=20s --retries=4 CMD ["node", "-e", "fetch('http://127.0.0.1:4000/api/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+CMD ["node", "backend/dist/backend/src/main.js"]
