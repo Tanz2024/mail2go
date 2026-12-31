@@ -40,7 +40,14 @@ jobs:
       - run: npm run ${{ matrix.suite }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
-        with: { name: "traces-${{ strategy.job-index }}", path: test-results }
+        with:
+          name: "traces-${{ strategy.job-index }}"
+          # Only what explains a failure, and only for a few days: pictures of tests that passed are left out.
+          path: |
+            test-results/**/trace.zip
+            test-results/**/error-context.md
+          retention-days: 3
+          if-no-files-found: ignore
 
   postgres:
     runs-on: ubuntu-latest
