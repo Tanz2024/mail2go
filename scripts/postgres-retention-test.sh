@@ -9,7 +9,7 @@ createdb "$DB"
 npm run api:build >/dev/null
 node - "$DB" <<'NODE'
 const assert=require("node:assert/strict"), {spawn,spawnSync,execFileSync}=require("node:child_process"), {Pool}=require("pg");
-const name=process.argv[2], url=`postgresql://localhost/${name}`, base=5900+(process.pid%400), children=[];
+const name=process.argv[2], url=`postgresql://localhost/${name}`, base=8300+(process.pid%400), children=[];
 const env={UNIMAIL_RUNTIME_PROVIDER:"postgres",POSTGRES_RUNTIME_URL:url,UNIMAIL_WEB_URL:"http://parcels.example",UNIMAIL_COOKIE_SECURE:"false",UNIMAIL_MAIL_TRANSPORT:"disabled",UNIMAIL_POSTGRES_WORKER_INTERVAL_MS:"100"};
 const manage=(mode,...args)=>{const r=spawnSync(process.execPath,["backend/dist/backend/src/postgres/manage.js",...args],{env:{...process.env,...env,UNIMAIL_RETENTION_DELETION:mode},encoding:"utf8"});return{code:r.status,out:r.stdout,err:r.stderr}};
 const ok=(...a)=>{const r=manage("manual",...a);assert.equal(r.code,0,r.err);return r.out};

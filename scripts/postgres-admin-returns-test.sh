@@ -3,7 +3,7 @@
 # Disposable database, synthetic staff/students/parcels only, no real mail (nothing is sent; the API runs with mail disabled).
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib/isolate.sh"
-DB="unimail_admin_returns_test_${$}_$(date +%s)"; PORT="${UNIMAIL_RETURNS_TEST_PORT:-$((5100 + ($$ % 300)))}"; URL="postgresql://127.0.0.1/${DB}"; API_PID=""; LOG="$(mktemp -t unimail-returns-api)"
+DB="unimail_admin_returns_test_${$}_$(date +%s)"; PORT="${UNIMAIL_RETURNS_TEST_PORT:-$((5100 + ($$ % 300)))}"; URL="postgresql://127.0.0.1/${DB}"; API_PID=""; LOG="$(mktemp)"
 cleanup() { local s=$?; [[ -n "$API_PID" ]] && kill -9 "$API_PID" 2>/dev/null || true; [[ -n "$API_PID" ]] && wait "$API_PID" 2>/dev/null || true; dropdb --if-exists "$DB" >/dev/null 2>&1 || true; [[ $s -ne 0 ]] && tail -40 "$LOG" || true; rm -f "$LOG"; exit "$s"; }
 trap cleanup EXIT INT TERM
 createdb "$DB"

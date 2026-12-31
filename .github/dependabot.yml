@@ -2,15 +2,25 @@ version: 2
 updates:
   - package-ecosystem: npm
     directory: /
-    schedule: { interval: weekly }
+    # Do not run all tests again on every open pull request each time main changes.
+    rebase-strategy: disabled
+    schedule: { interval: monthly }
+    open-pull-requests-limit: 3
     groups:
       minor-and-patch: { update-types: [minor, patch] }
   - package-ecosystem: github-actions
     directory: /
+    rebase-strategy: disabled
     schedule: { interval: monthly }
   - package-ecosystem: docker
     directory: /
+    rebase-strategy: disabled
     schedule: { interval: monthly }
   - package-ecosystem: docker-compose
     directory: /
+    rebase-strategy: disabled
     schedule: { interval: monthly }
+    ignore:
+      # A new major version of PostgreSQL cannot read the old data files. It needs instructions for moving, not only a new number.
+      - dependency-name: postgres
+        update-types: [version-update:semver-major]

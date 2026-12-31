@@ -293,7 +293,7 @@ function MobileTopBar({ onAccount }: { onAccount: () => void }) {
           <span className="block text-[19px] font-semibold leading-none tracking-[-0.04em] text-brand"><BrandMark /></span>
           <span className="mt-0.5 block truncate text-[12px] text-muted">{place.site}</span>
         </Link>
-        <button type="button" onClick={onAccount} aria-label={t("Account and more")} className="grid size-11 place-items-center rounded-full">
+        <button type="button" onClick={onAccount} aria-label={`${t("Account and more")}, ${initials(staff?.name ?? "")}`} className="grid size-11 place-items-center rounded-full">
           <span className="grid size-9 place-items-center rounded-full bg-brand-2/10 text-xs font-semibold text-brand-2">{initials(staff?.name ?? "")}</span>
         </button>
       </div>

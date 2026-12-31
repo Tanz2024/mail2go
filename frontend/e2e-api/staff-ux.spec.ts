@@ -130,6 +130,9 @@ test.describe("accessibility (axe, WCAG 2.2 AA rules)", () => {
       for (const path of ["/staff", "/staff/register", "/staff/scan", "/staff/parcels", "/staff/parcels?id=p-006", "/staff/collections", "/staff/activity"]) {
         await page.goto(path);
         await expect(page.locator("main h1").first()).toBeAttached();
+        if (path === "/staff/register") await expect(page.locator("button[aria-pressed=true][title]").first()).toBeVisible();
+        // Colours are measured at rest, not halfway through a fade.
+        await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().endTime !== Infinity).map((a) => a.finished.catch(() => undefined))));
         const results = await new AxeBuilder({ page }).withTags(WCAG).exclude("nextjs-portal").analyze();
         expect(results.violations.map((v) => `${path}: ${v.id} (${v.nodes.length}) ${v.help}`)).toEqual([]);
       }

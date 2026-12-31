@@ -233,7 +233,7 @@ function SlotCell({
         recommended && !selected && "ring-2 ring-accent ring-offset-1",
       )}
     >
-      {shared ? `${availability.used}/${availability.capacity}` : loc.slot}
+      {shared ? `${availability.used}/${availability.capacity}` : String(loc.slot).padStart(2, "0")}
     </button>
   );
 }

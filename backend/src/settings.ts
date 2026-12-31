@@ -181,6 +181,11 @@ function checkValue(setting: Setting, value: string): string | undefined {
   return undefined;
 }
 
+/** Microsoft Entra needs a pinned tenant. The host is compared, not searched for in the address. */
+export function isMicrosoftIssuer(issuer: string | undefined): boolean {
+  try { return new URL(issuer ?? "").hostname === "login.microsoftonline.com"; } catch { return false; }
+}
+
 /** Checks the whole environment. Messages name variables, never their values. */
 export function checkSettings(env: Env): { errors: string[]; warnings: string[] } {
   const errors: string[] = [], warnings: string[] = [];
@@ -254,7 +259,7 @@ export function checkSettings(env: Env): { errors: string[]; warnings: string[] 
     if (!on(`UNIMAIL_${provider}_ENABLED`)) continue;
     for (const part of ["CLIENT_ID", "CLIENT_SECRET", "REDIRECT_URI", ...(provider === "OIDC" ? ["ISSUER"] : [])]) if (!has(`UNIMAIL_${provider}_${part}`)) errors.push(`UNIMAIL_${provider}_ENABLED needs UNIMAIL_${provider}_${part}`);
   }
-  if (on("UNIMAIL_OIDC_ENABLED") && /login\.microsoftonline\.com/.test(env.UNIMAIL_OIDC_ISSUER ?? "") && !has("UNIMAIL_OIDC_TENANT_ID")) errors.push("UNIMAIL_OIDC_TENANT_ID is required for Microsoft Entra: without it any directory could sign in");
+  if (on("UNIMAIL_OIDC_ENABLED") && isMicrosoftIssuer(env.UNIMAIL_OIDC_ISSUER) && !has("UNIMAIL_OIDC_TENANT_ID")) errors.push("UNIMAIL_OIDC_TENANT_ID is required for Microsoft Entra: without it any directory could sign in");
   if (env.UNIMAIL_LEGACY_PASSWORD_LOGIN === "false" && !["UNIMAIL_OTP_ENABLED", "UNIMAIL_ID_ENABLED", "UNIMAIL_GOOGLE_ENABLED", "UNIMAIL_OIDC_ENABLED"].some(on)) errors.push("Nobody could sign in: UNIMAIL_LEGACY_PASSWORD_LOGIN is false and no other sign-in method is on");
   if (has("UNIMAIL_ID_RP_ID") && web && web.hostname !== env.UNIMAIL_ID_RP_ID && !web.hostname.endsWith(`.${env.UNIMAIL_ID_RP_ID}`)) errors.push("UNIMAIL_ID_RP_ID must be the host of UNIMAIL_WEB_URL or a parent domain of it");
   return { errors, warnings };
@@ -288,7 +293,7 @@ const on = (env: Env, name: string) => env[name] === "true";
 export function environmentReference(): string {
   const groups = [...new Set(SETTINGS.map((x) => x.group))];
   const kind = (k: Kind) => (typeof k === "string" ? { text: "text", secret: "secret", boolean: "`true` / `false`", number: "number", url: "web address", pattern: "regular expression", json: "JSON" }[k] : k.map((v) => `\`${v}\``).join(", "));
-  const cell = (v: string) => v.replace(/\|/g, "\\|");
+  const cell = (v: string) => v.replace(/[\\|]/g, "\\$&");
   return [
     "# Environment variables", "",
     "<!-- Generated from backend/src/settings.ts by `npm run docs:env`. Do not edit by hand. -->", "",

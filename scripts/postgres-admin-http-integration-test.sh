@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib/isolate.sh"
-DB="unimail_staging_test_admin_${$}_$(date +%s)"; PORT="${UNIMAIL_ADMIN_TEST_PORT:-$((4800 + ($$ % 300)))}"; URL="postgresql://127.0.0.1/${DB}"; API_PID=""
+DB="unimail_staging_test_admin_${$}_$(date +%s)"; PORT="${UNIMAIL_ADMIN_TEST_PORT:-$((4400 + ($$ % 300)))}"; URL="postgresql://127.0.0.1/${DB}"; API_PID=""
 cleanup(){ local s=$?; [[ -n "$API_PID" ]] && kill -9 "$API_PID" 2>/dev/null || true; [[ -n "$API_PID" ]] && wait "$API_PID" 2>/dev/null || true; dropdb --if-exists "$DB" >/dev/null 2>&1 || true; exit "$s"; }; trap cleanup EXIT INT TERM
 createdb "$DB"; for m in $(ls backend/prisma/migrations-postgres); do psql "$DB" -v ON_ERROR_STOP=1 -f "backend/prisma/migrations-postgres/$m/migration.sql" >/dev/null; done
 HASH=$(node -e 'const{randomBytes,scryptSync}=require("node:crypto");const s=randomBytes(16).toString("hex");console.log(`scrypt:${s}:${scryptSync("UniMail-Test-2026!",s,64).toString("hex")}`)')
